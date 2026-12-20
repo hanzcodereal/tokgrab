@@ -1,105 +1,104 @@
 "use client";
 
+import Icon from "./Icon";
+import DownloadRow from "./DownloadRow";
+import { downloadFile, type NotifyFn } from "@/lib/download";
 import type { TiktokData } from "@/lib/types";
-import { downloadFile } from "@/lib/download";
-import type { NotificationType } from "@/hooks/useNotification";
 
 interface Props {
   data: TiktokData;
-  caption: string;
-  notify: (message: string, type?: NotificationType) => void;
+  notify: NotifyFn;
 }
 
-export default function ExtraSection({ data, caption, notify }: Props) {
-  const musicCoverUrl = data.music_info?.cover || "";
+export default function ExtraSection({ data, notify }: Props) {
+  const caption = data.title?.trim() ?? "";
+  const thumbnail = data.cover || "";
+  const originCover = data.origin_cover && data.origin_cover !== thumbnail ? data.origin_cover : "";
+  const audioCover = data.music_info?.cover || "";
 
-  function copyCaption() {
+  function fallbackCopy(): boolean {
+    const textarea = document.createElement("textarea");
+    textarea.value = caption;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, caption.length);
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    }
+    document.body.removeChild(textarea);
+    return copied;
+  }
+
+  async function copyCaption() {
     if (!caption) {
       notify("Caption kosong", "error");
       return;
     }
 
-    const fallbackCopy = () => {
-      const textarea = document.createElement("textarea");
-      textarea.value = caption;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand("copy");
-        notify("Caption disalin!", "success");
-      } catch {
-        notify("Gagal menyalin", "error");
-      }
-      document.body.removeChild(textarea);
-    };
-
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(caption)
-        .then(() => notify("Caption disalin!", "success"))
-        .catch(fallbackCopy);
-    } else {
-      fallbackCopy();
+      try {
+        await navigator.clipboard.writeText(caption);
+        notify("Caption disalin", "success");
+        return;
+      } catch {
+        notify("Gagal menyalin caption", "error");
+        return;
+      }
     }
+
+    const copied = fallbackCopy();
+    notify(copied ? "Caption disalin" : "Gagal menyalin caption", copied ? "success" : "error");
   }
 
+  const images = [
+    { show: Boolean(thumbnail), label: "thumbnail", title: "Thumbnail", detail: "Gambar sampul video", url: thumbnail },
+    { show: Boolean(originCover), label: "cover", title: "Cover asli", detail: "Gambar sampul versi asli", url: originCover },
+    { show: Boolean(audioCover), label: "cover-audio", title: "Cover audio", detail: "Gambar sampul musik", url: audioCover },
+  ].filter((item) => item.show);
+
+  if (!caption && images.length === 0) return null;
+
   return (
-    <div className="extra-section">
-      <h2 className="section-title">Lainnya</h2>
-      <div className="download-options">
-        <div className="download-card">
-          <div className="download-info">
-            <div className="download-type">Caption</div>
-            <div className="download-desc">Teks caption</div>
-          </div>
-          <button type="button" className="download-btn" onClick={copyCaption}>
-            Salin
-          </button>
-        </div>
-        <div className="download-card">
-          <div className="download-info">
-            <div className="download-type">Thumbnail</div>
-            <div className="download-desc">Gambar thumbnail</div>
-          </div>
-          <button
-            type="button"
-            className="download-btn"
-            onClick={() => downloadFile(data.cover || "", notify)}
-          >
-            Download
-          </button>
-        </div>
-        <div className="download-card">
-          <div className="download-info">
-            <div className="download-type">Cover</div>
-            <div className="download-desc">Gambar cover</div>
-          </div>
-          <button
-            type="button"
-            className="download-btn"
-            onClick={() => downloadFile(data.origin_cover || data.cover || "", notify)}
-          >
-            Download
-          </button>
-        </div>
-        {musicCoverUrl && (
-          <div className="download-card">
-            <div className="download-info">
-              <div className="download-type">Cover Audio</div>
-              <div className="download-desc">Gambar cover musik/audio</div>
-            </div>
-            <button
-              type="button"
-              className="download-btn"
-              onClick={() => downloadFile(musicCoverUrl, notify)}
-            >
-              Download
-            </button>
-          </div>
+    <section className="group" aria-labelledby="extra-title">
+      <h2 className="group-title" id="extra-title">
+        Lainnya
+      </h2>
+      <ul className="list">
+        {caption && (
+          <DownloadRow
+            lead={
+              <span className="row-icon">
+                <Icon name="text" />
+              </span>
+            }
+            title="Caption"
+            detail="Salin teks caption"
+            actionLabel="Salin"
+            onAction={copyCaption}
+          />
         )}
-      </div>
-    </div>
+        {images.map((item) => (
+          <DownloadRow
+            key={item.label}
+            lead={
+              <span className="row-icon">
+                <Icon name="image" />
+              </span>
+            }
+            title={item.title}
+            detail={item.detail}
+            format="JPG"
+            actionLabel="Unduh"
+            onAction={() => downloadFile({ url: item.url, label: item.label }, "image", notify)}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
