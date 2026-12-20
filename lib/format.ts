@@ -1,21 +1,55 @@
+import type { DownloadKind } from "./types";
+
+const decimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+
+const UNITS = [
+  { size: 1_000, suffix: " rb" },
+  { size: 1_000_000, suffix: " jt" },
+  { size: 1_000_000_000, suffix: " M" },
+];
+
+const EXTENSIONS: Record<DownloadKind, string> = {
+  video: "mp4",
+  audio: "mp3",
+  image: "jpg",
+};
+
 export function formatNumber(num?: number): string {
-  const n = Number(num) || 0;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(n);
+  const n = Number(num);
+  if (!Number.isFinite(n) || n <= 0) return "0";
+  if (n < 1_000) return String(Math.floor(n));
+
+  let index = UNITS.length - 1;
+  while (index > 0 && n < UNITS[index].size) index -= 1;
+
+  let value = Math.round((n / UNITS[index].size) * 10) / 10;
+  if (value >= 1_000 && index < UNITS.length - 1) {
+    index += 1;
+    value = Math.round((n / UNITS[index].size) * 10) / 10;
+  }
+
+  return `${decimal.format(value)}${UNITS[index].suffix}`;
 }
 
 export function formatFileSize(bytes?: number): string {
-  const b = Number(bytes) || 0;
-  if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
-  if (b >= 1024) return `${(b / 1024).toFixed(2)} KB`;
+  const b = Number(bytes);
+  if (!Number.isFinite(b) || b <= 0) return "";
+  if (b >= 1024 * 1024) return `${decimal.format(Math.round((b / (1024 * 1024)) * 10) / 10)} MB`;
+  if (b >= 1024) return `${decimal.format(Math.round((b / 1024) * 10) / 10)} KB`;
   return `${b} B`;
 }
 
+export function formatDuration(seconds?: number): string {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const minutes = Math.floor(total / 60);
+  const rest = String(total % 60).padStart(2, "0");
+  return `${minutes}:${rest}`;
+}
+
 export function formatDate(timestamp?: number): string {
-  if (!timestamp) return "-";
+  if (!timestamp) return "";
   const date = new Date(timestamp * 1000);
-  if (Number.isNaN(date.getTime())) return "-";
+  if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -23,21 +57,7 @@ export function formatDate(timestamp?: number): string {
   });
 }
 
-export function getFilenameFromUrl(url: string): string {
-  const timestamp = Date.now();
-
-  const fallbackName = () => {
-    if (url.includes(".mp4")) return `tiktok_video_${timestamp}.mp4`;
-    if (url.includes(".mp3")) return `tiktok_audio_${timestamp}.mp3`;
-    if (/\.(jpg|jpeg|png)/i.test(url)) return `tiktok_photo_${timestamp}.jpg`;
-    return `tiktok_download_${timestamp}`;
-  };
-
-  try {
-    const pathname = new URL(url).pathname;
-    const filename = pathname.substring(pathname.lastIndexOf("/") + 1);
-    return !filename || filename === pathname ? fallbackName() : filename;
-  } catch {
-    return fallbackName();
-  }
+export function buildFilename(kind: DownloadKind, label: string): string {
+  const stamp = Date.now().toString(36);
+  return `tokgrab-${label}-${stamp}.${EXTENSIONS[kind]}`;
 }
