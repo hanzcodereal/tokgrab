@@ -41,3 +41,5 @@ export interface TiktokApiResponse {
   message?: string;
   data?: TiktokData;
 }
+
+export type DownloadKind = "video" | "audio" | "image";
