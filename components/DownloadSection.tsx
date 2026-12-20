@@ -1,102 +1,92 @@
 "use client";
 
-import type { TiktokData } from "@/lib/types";
+import Icon from "./Icon";
+import DownloadRow from "./DownloadRow";
+import SafeImage from "./SafeImage";
 import { formatFileSize } from "@/lib/format";
-import { downloadFile } from "@/lib/download";
-import type { NotificationType } from "@/hooks/useNotification";
+import { downloadAll, downloadFile, type NotifyFn } from "@/lib/download";
+import type { TiktokData } from "@/lib/types";
 
 interface Props {
   data: TiktokData;
-  notify: (message: string, type?: NotificationType) => void;
+  notify: NotifyFn;
 }
 
 export default function DownloadSection({ data, notify }: Props) {
   const images = data.images ?? [];
-  const isImages = images.length > 0;
 
-  if (isImages) {
+  if (images.length > 0) {
     return (
-      <div className="download-section">
-        <h2 className="section-title">Download Foto ({images.length} Foto)</h2>
-        <div className="image-gallery">
+      <section className="group" aria-labelledby="photos-title">
+        <h2 className="group-title" id="photos-title">
+          Foto ({images.length})
+        </h2>
+        <ul className="gallery">
           {images.map((img, index) => (
-            <div className="image-item" key={`${img}-${index}`}>
-              <img src={img} alt={`Foto ${index + 1}`} loading="lazy" decoding="async" />
-              <div className="image-overlay">
-                <button
-                  type="button"
-                  className="image-download-btn"
-                  title="Download foto"
-                  onClick={() => downloadFile(img, notify)}
-                >
-                  Unduh
-                </button>
-              </div>
-              <div className="image-number">{index + 1}</div>
-            </div>
+            <li className="thumb" key={`${img}-${index}`}>
+              <SafeImage src={img} alt={`Foto ${index + 1}`} className="thumb-image" />
+              <button
+                type="button"
+                className="thumb-action"
+                aria-label={`Unduh foto ${index + 1}`}
+                onClick={() => downloadFile({ url: img, label: `foto-${index + 1}` }, "image", notify)}
+              >
+                <Icon name="download" size={18} />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
         <button
           type="button"
-          className="btn btn-download-all"
-          onClick={() => {
-            notify(`Mendownload ${images.length} foto...`, "info");
-            images.forEach((img, index) => {
-              setTimeout(() => downloadFile(img, notify), index * 500);
-            });
-          }}
+          className="btn btn-secondary btn-block"
+          onClick={() =>
+            downloadAll(
+              images.map((img, index) => ({ url: img, label: `foto-${index + 1}` })),
+              "image",
+              notify,
+            )
+          }
         >
-          Download Semua Foto
+          <Icon name="download" />
+          Unduh semua foto
         </button>
-      </div>
+      </section>
     );
   }
 
-  const hdplay = data.hdplay || data.play || "";
-  const hdSize = data.hd_size ?? data.size;
+  const options = [
+    { label: "hd", title: "Video HD", detail: "Tanpa watermark", url: data.hdplay, size: data.hd_size ?? data.size },
+    { label: "standar", title: "Video standar", detail: "Tanpa watermark", url: data.play, size: data.size },
+    { label: "watermark", title: "Video dengan watermark", detail: "Ada logo TikTok", url: data.wmplay, size: data.wm_size },
+  ].filter((option) => Boolean(option.url));
 
   return (
-    <div className="download-section">
-      <h2 className="section-title">Download Video</h2>
-      <div className="download-options">
-        <div className="download-card">
-          <div className="download-info">
-            <div className="download-type">Video HD</div>
-            <div className="download-desc">Tanpa watermark • {formatFileSize(hdSize)}</div>
-          </div>
-          <button type="button" className="download-btn" onClick={() => downloadFile(hdplay, notify)}>
-            Download
-          </button>
-        </div>
-
-        <div className="download-card">
-          <div className="download-info">
-            <div className="download-type">Video Standard</div>
-            <div className="download-desc">Tanpa watermark • {formatFileSize(data.size)}</div>
-          </div>
-          <button
-            type="button"
-            className="download-btn"
-            onClick={() => downloadFile(data.play || "", notify)}
-          >
-            Download
-          </button>
-        </div>
-
-        <div className="download-card">
-          <div className="download-info">
-            <div className="download-type">Video Watermark</div>
-            <div className="download-desc">Dengan watermark • {formatFileSize(data.wm_size)}</div>
-          </div>
-          <button
-            type="button"
-            className="download-btn"
-            onClick={() => downloadFile(data.wmplay || "", notify)}
-          >
-            Download
-          </button>
-        </div>
-      </div>
-    </div>
+    <section className="group" aria-labelledby="video-title">
+      <h2 className="group-title" id="video-title">
+        Video
+      </h2>
+      {options.length === 0 ? (
+        <p className="empty">Tidak ada file video yang bisa diunduh dari link ini</p>
+      ) : (
+        <ul className="list">
+          {options.map((option) => (
+            <DownloadRow
+              key={option.label}
+              lead={
+                <span className="row-icon">
+                  <Icon name="video" />
+                </span>
+              }
+              title={option.title}
+              detail={option.detail}
+              size={formatFileSize(option.size)}
+              format="MP4"
+              actionLabel="Unduh"
+              onAction={() => downloadFile({ url: option.url ?? "", label: option.label }, "video", notify)}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
