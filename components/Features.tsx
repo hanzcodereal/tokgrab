@@ -1,41 +1,50 @@
+import Icon, { type IconName } from "./Icon";
+
 interface Feature {
-  icon: string;
+  icon: IconName;
   title: string;
   description: string;
 }
 
 const FEATURES: Feature[] = [
   {
-    icon: "fa-bolt",
-    title: "Cepat & Mudah",
-    description: "Download video TikTok dalam hitungan detik tanpa ribet",
+    icon: "zap",
+    title: "Cepat",
+    description: "Tempel link dan pilihan unduhan langsung muncul",
   },
   {
-    icon: "fa-water",
-    title: "Tanpa Watermark",
-    description: "Dapatkan video berkualitas HD tanpa logo TikTok",
+    icon: "droplet",
+    title: "Tanpa watermark",
+    description: "Video HD tanpa logo TikTok",
   },
   {
-    icon: "fa-gift",
-    title: "Gratis Selamanya",
-    description: "Tidak perlu registrasi atau biaya apapun",
+    icon: "gift",
+    title: "Gratis",
+    description: "Tanpa daftar dan tanpa biaya",
   },
 ];
 
 export default function Features() {
   return (
-    <section className="features">
-      {FEATURES.map((feature) => (
-        <div className="feature-item" key={feature.title}>
-          <div className="feature-icon">
-            <i className={`fas ${feature.icon}`} />
-          </div>
-          <div className="feature-content">
-            <h3>{feature.title}</h3>
-            <p>{feature.description}</p>
-          </div>
-        </div>
-      ))}
+    <section className="group" aria-labelledby="features-title">
+      <h2 className="group-title" id="features-title">
+        Fitur
+      </h2>
+      <ul className="list">
+        {FEATURES.map((feature) => (
+          <li key={feature.title}>
+            <div className="row">
+              <span className="row-icon">
+                <Icon name={feature.icon} />
+              </span>
+              <div className="row-text">
+                <p className="row-title">{feature.title}</p>
+                <p className="row-detail">{feature.description}</p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
