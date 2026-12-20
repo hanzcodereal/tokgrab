@@ -1,18 +1,22 @@
 const STEPS: string[] = [
-  "Buka aplikasi TikTok dan pilih video yang ingin didownload",
-  'Tap tombol "Share" dan pilih "Copy Link"',
-  'Paste link di atas dan klik tombol "Download"',
+  "Buka TikTok dan pilih video atau foto yang ingin disimpan",
+  "Ketuk Bagikan, lalu pilih Salin Tautan",
+  "Tempel link di atas dan ketuk Unduh",
 ];
 
 export default function HowToUse() {
   return (
-    <section className="how-to-use">
-      <h2>Cara Menggunakan</h2>
-      <ol className="steps">
+    <section className="group" aria-labelledby="steps-title">
+      <h2 className="group-title" id="steps-title">
+        Cara pakai
+      </h2>
+      <ol className="list">
         {STEPS.map((step, index) => (
           <li key={step}>
-            <span className="step-number">{index + 1}</span>
-            <span className="step-text">{step}</span>
+            <div className="row">
+              <span className="row-icon step-number">{index + 1}</span>
+              <p className="row-title step-text">{step}</p>
+            </div>
           </li>
         ))}
       </ol>
